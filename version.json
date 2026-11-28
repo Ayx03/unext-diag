@@ -1,7 +1,7 @@
 {
-  "versionCode": 1,
-  "versionName": "1.0",
-  "size": "39 KB",
-  "url": "https://g.imayx.top/unext-diag/unext-diag-v1.0.apk",
-  "notes": "首个版本：节点连通、出口地区判定、Widevine 检测、U-NEXT App 安装检测"
+  "versionCode": 2,
+  "versionName": "1.1",
+  "size": "41 KB",
+  "url": "https://g.imayx.top/unext-diag/unext-diag-v1.1.apk",
+  "notes": "修正状态码判定：cc.hnext.jp 的 400/403、license.unext.jp 的 403 都是日本 IP 下的正常响应，不再误报；移除不存在的 geo 域名；出口地区改用真实 IP 归属判断"
 }
