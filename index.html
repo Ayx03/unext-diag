@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d12">
+<title>U-NEXT 连接诊断</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0b0d12;--card:#141821;--line:#232a37;--fg:#e8edf5;--mut:#8b97ab;--ok:#3ddc97;--bad:#ff5c7a;--warn:#ffb020;--acc:#4d8dff}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--fg);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans","Microsoft YaHei",sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:20px 16px 56px}
+h1{font-size:22px;margin:4px 0 2px;letter-spacing:.3px}
+.sub{color:var(--mut);font-size:13px;margin-bottom:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 15px;margin:12px 0}
+.card h2{font-size:13px;margin:0 0 10px;color:var(--mut);font-weight:600;letter-spacing:.6px;text-transform:uppercase}
+.row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px dashed rgba(255,255,255,.05);font-size:14px}
+.row:last-child{border-bottom:0}
+.row .k{color:var(--mut);flex:0 0 auto}
+.row .v{text-align:right;word-break:break-all}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}.mut{color:var(--mut)}
+.spin{display:inline-block;width:11px;height:11px;border:2px solid rgba(255,255,255,.15);border-top-color:var(--acc);border-radius:50%;animation:sp .7s linear infinite;vertical-align:-1px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.btn{display:block;width:100%;padding:14px;border:0;border-radius:12px;background:linear-gradient(135deg,#3f7bff,#6a5cff);color:#fff;font-size:16px;font-weight:600;margin:16px 0 8px;cursor:pointer}
+.btn:active{transform:scale(.985)}
+.btn[disabled]{opacity:.55;cursor:default}
+h3{font-size:15px;margin:22px 0 8px}
+p{color:var(--mut);font-size:13.5px;margin:8px 0}
+.kbd{background:#1d2330;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:#cfd8e6}
+.tag{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:999px;background:#1d2330;color:var(--mut);margin-left:6px;vertical-align:1px}
+.big{font-size:17px;font-weight:700;margin:2px 0 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>U-NEXT 连接诊断</h1>
+  <div class="sub">检测本机到 U-NEXT 各服务节点的连通性、出口地区与播放能力</div>
+
+  <div class="card" id="verdict-card" style="display:none">
+    <h2>结论</h2>
+    <div class="big" id="verdict">&nbsp;</div>
+    <div id="verdict-detail" class="mut" style="font-size:13px;margin-top:4px">&nbsp;</div>
+  </div>
+
+  <button class="btn" id="run">开始检测</button>
+  <div class="mut" style="font-size:12px;text-align:center">检测在浏览器本地完成，不会上传任何信息</div>
+
+  <h3>网络节点</h3>
+  <div class="card" id="hosts"><div class="row"><span class="k">等待检测</span><span class="v mut">—</span></div></div>
+
+  <h3>出口与地区</h3>
+  <div class="card" id="net"><div class="row"><span class="k">等待检测</span><span class="v mut">—</span></div></div>
+
+  <h3>播放能力</h3>
+  <div class="card" id="drm"><div class="row"><span class="k">等待检测</span><span class="v mut">—</span></div></div>
+
+  <h3>怎么判断</h3>
+  <p><b>U-NEXT 的地区限制在服务端判定</b>，按请求来源 IP 放行，客户端无法自行绕过。程序传入的 <span class="kbd">disableRegionCheck</span> 固定为 <span class="kbd">false</span>。</p>
+  <p>典型表现：</p>
+  <p>· 非日本 IP：首页可能能打开，但<b>登录后播放会失败</b>，播放接口返回 <span class="kbd">REGION_ERROR</span>（对应播放器错误码 <span class="kbd">-106</span>）。<br>
+  · 中国大陆直连：<span class="kbd">video.unext.jp</span> 的 TCP 连接会直接超时，连页面都加载不出。<br>
+  · 地区正确但播放仍失败：多为 <b>Widevine DRM</b> 授权问题（L1/L3 或设备被吊销）。</p>
+
+  <div class="card" style="margin-top:18px">
+    <h2>建议排查顺序</h2>
+    <div class="row"><span class="k">1</span><span class="v" style="text-align:left">先用日本住宅 IP 重跑一次本页</span></div>
+    <div class="row"><span class="k">2</span><span class="v" style="text-align:left">节点全绿但播放失败 → 查账号地区与 DRM</span></div>
+    <div class="row"><span class="k">3</span><span class="v">有红色节点 → 先解决网络，再谈播放</span></div>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));
+const row=(k,v)=>'<div class="row"><span class="k">'+k+'</span><span class="v">'+v+'</span></div>';
+const SPIN='<span class="spin"></span>';
+
+const HOSTS=[
+  ["https://video.unext.jp/","video.unext.jp","主页 / 视频 CDN"],
+  ["https://cc.hnext.jp/graphql","cc.hnext.jp","API 网关（播放授权）"],
+  ["https://account.unext.jp/","account.unext.jp","账号服务"],
+  ["https://license.unext.jp/","license.unext.jp","DRM 授权"],
+  ["https://static01.ca.unext.jp/","static01.ca.unext.jp","静态资源 CDN"],
+  ["https://napi.unext.jp/","napi.unext.jp","内容接口"]
+];
+
+const IPAPIS=[
+  {n:"ipwho.is", u:"https://ipwho.is/"},
+  {n:"ipapi.co", u:"https://ipapi.co/json/"},
+  {n:"ipinfo.io", u:"https://ipinfo.io/json"},
+  {n:"ip.sb", u:"https://api.ip.sb/geoip"}
+];
+
+function probe(url, ms=8000){
+  const c=new AbortController(); const t=setTimeout(()=>c.abort(), ms); const t0=performance.now();
+  return fetch(url,{mode:"no-cors",cache:"no-store",signal:c.signal})
+    .then(()=>{clearTimeout(t);return {ok:true,ms:Math.round(performance.now()-t0)}})
+    .catch(e=>{clearTimeout(t);return {ok:false,ms:Math.round(performance.now()-t0),err:e.name}});
+}
+
+async function getIP(){
+  for(const p of IPAPIS){
+    try{
+      const r=await fetch(p.u,{cache:"no-store",signal:AbortSignal.timeout(6000)});
+      const j=await r.json();
+      const ip=j.ip||j.query||"";
+      const country=j.country_code||j.country||j.countryCode||"";
+      const city=j.city||"";
+      const org=(j.connection&&j.connection.org)||j.org||j.isp||"";
+      if(ip) return {ip,country:String(country).toUpperCase(),city,org,src:p.n};
+    }catch(e){}
+  }
+  return null;
+}
+
+async function checkWidevine(){
+  try{
+    if(!navigator.requestMediaKeySystemAccess) return {ok:false,msg:"浏览器不支持 EME"};
+    const cfg=[{
+      initDataTypes:["cenc"],
+      videoCapabilities:[{contentType:'video/mp4;codecs="avc1.42E01E"'}],
+      audioCapabilities:[{contentType:'audio/mp4;codecs="mp4a.40.2"'}]
+    }];
+    await navigator.requestMediaKeySystemAccess("com.widevine.alpha",cfg);
+    return {ok:true,msg:"Widevine 可用"};
+  }catch(e){
+    return {ok:false,msg:"Widevine 不可用: "+e.message};
+  }
+}
+
+async function run(){
+  const b=$("run"); b.disabled=true; b.textContent="检测中…";
+  $("verdict-card").style.display="none";
+
+  $("hosts").innerHTML=HOSTS.map(h=>row(h[1]+' <span class="tag">'+h[2]+'</span>',SPIN)).join("");
+  const hostResults=await Promise.all(HOSTS.map(h=>probe(h[0]).then(r=>({host:h[1],desc:h[2],...r}))));
+  $("hosts").innerHTML=hostResults.map(r=>
+    row(r.host+' <span class="tag">'+r.desc+'</span>',
+        r.ok?('<span class="ok">可达</span> <span class="mut">'+r.ms+'ms</span>')
+            :('<span class="bad">超时/不可达</span> <span class="mut">'+r.ms+'ms</span>'))
+  ).join("");
+
+  $("net").innerHTML=row("出口 IP",SPIN);
+  const g=await getIP();
+  let netRows=""; let isJP=false;
+  if(g){
+    isJP=g.country==="JP";
+    netRows+=row("出口 IP",esc(g.ip));
+    netRows+=row("地区",'<span class="'+(isJP?"ok":"bad")+'">'+esc(g.country||"?")+(g.city?" / "+esc(g.city):"")+'</span>');
+    if(g.org) netRows+=row("运营商",esc(g.org));
+    netRows+=row("数据来源",esc(g.src));
+  }else{
+    netRows+=row("出口 IP",'<span class="bad">查询失败</span>');
+  }
+  $("net").innerHTML=netRows;
+
+  $("drm").innerHTML=row("Widevine",SPIN);
+  const w=await checkWidevine();
+  $("drm").innerHTML=
+    row("Widevine",'<span class="'+(w.ok?"ok":"bad")+'">'+esc(w.msg)+'</span>')+
+    row("HTTPS",'<span class="ok">'+(location.protocol==="https:"?"是":"否（部分检测受限）")+'</span>');
+
+  const keyRed=hostResults.filter(r=>/video\.unext|cc\.hnext|license/.test(r.host)&&!r.ok).length;
+  const red=hostResults.filter(r=>!r.ok).length;
+  let cls="warn", title="需要进一步确认", detail="部分节点超时，可按下方顺序排查。";
+  if(keyRed>=2){
+    cls="bad"; title="网络层不通";
+    detail="关键节点（主页/授权）无法连接，通常是当前 IP 被屏蔽。请更换日本节点后重测。";
+  }else if(!isJP){
+    cls="bad"; title="出口不在日本";
+    detail="U-NEXT 按 IP 放行，非日本地区登录后播放会失败（REGION_ERROR / -106）。";
+  }else if(red===0 && w.ok){
+    cls="good"; title="网络与播放环境正常";
+    detail="日本 IP、关键节点可达、Widevine 可用。若仍无法播放，问题多半在账号侧。";
+  }else if(!w.ok){
+    cls="warn"; title="地区正常，但 DRM 不可用";
+    detail="Widevine 授权失败常见于浏览器不支持或设备被吊销，建议改用官方 App。";
+  }
+
+  $("verdict-card").style.display="block";
+  $("verdict").className="big "+(cls==="good"?"ok":cls==="bad"?"bad":"warn");
+  $("verdict").textContent=title;
+  $("verdict-detail").textContent=detail;
+
+  b.disabled=false; b.textContent="重新检测";
+}
+$("run").addEventListener("click",run);
+</script>
+</body>
+</html>
