@@ -1,7 +1,7 @@
 {
   "versionCode": 1,
   "versionName": "1.0",
-  "size": "",
-  "url": "",
-  "notes": "首个版本：节点连通、出口地区、Widevine 检测"
+  "size": "39 KB",
+  "url": "https://g.imayx.top/unext-diag/unext-diag-v1.0.apk",
+  "notes": "首个版本：节点连通、出口地区判定、Widevine 检测、U-NEXT App 安装检测"
 }
