@@ -1,7 +1,7 @@
 {
-  "versionCode": 2,
-  "versionName": "1.1",
+  "versionCode": 3,
+  "versionName": "1.2",
   "size": "41 KB",
-  "url": "https://g.imayx.top/unext-diag/unext-diag-v1.1.apk",
-  "notes": "修正状态码判定：cc.hnext.jp 的 400/403、license.unext.jp 的 403 都是日本 IP 下的正常响应，不再误报；移除不存在的 geo 域名；出口地区改用真实 IP 归属判断"
+  "url": "https://g.imayx.top/unext-diag/unext-diag-v1.2.apk",
+  "notes": "修正 App 检测：Manifest 补上 jp.unext.mediaplayer 可见性声明与 QUERY_ALL_PACKAGES；修复地区判定空框；403 不再计为问题"
 }
