@@ -43,6 +43,8 @@ p{color:var(--mut);font-size:13.5px;margin:8px 0}
   </div>
 
   <button class="btn" id="run">开始检测</button>
+  <a class="btn" id="apk" href="./unext-diag-v1.0.apk" style="background:linear-gradient(135deg,#1b2434,#26334a);text-align:center;text-decoration:none;font-size:15px;margin-top:0">下载检测 App（Android）</a>
+  <div class="mut" style="font-size:12px;text-align:center">App 能测网页测不了的项：Widevine 等级、设备吊销、播放器实际报错码</div>
   <div class="mut" style="font-size:12px;text-align:center">检测在浏览器本地完成，不会上传任何信息</div>
 
   <h3>网络节点</h3>
@@ -71,6 +73,9 @@ p{color:var(--mut);font-size:13.5px;margin:8px 0}
 
 <script>
 const $=id=>document.getElementById(id);
+fetch("version.json?t="+Date.now()).then(r=>r.json()).then(v=>{
+  if(v&&v.url){const a=document.getElementById("apk");if(a)a.href=v.url;}
+}).catch(()=>{});
 const esc=s=>String(s).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));
 const row=(k,v)=>'<div class="row"><span class="k">'+k+'</span><span class="v">'+v+'</span></div>';
 const SPIN='<span class="spin"></span>';
