@@ -3,5 +3,5 @@
   "versionName": "1.2",
   "size": "41 KB",
   "url": "https://g.imayx.top/unext-diag/unext-diag-v1.2.apk",
-  "notes": "修正 App 检测：Manifest 补上 jp.unext.mediaplayer 可见性声明与 QUERY_ALL_PACKAGES；修复地区判定空框；403 不再计为问题"
+  "notes": "403 不再计为问题；修复地区判定空白；App 检测增加 unext 包扫描与权限引导按钮"
 }
