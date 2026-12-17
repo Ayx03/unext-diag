@@ -1,7 +1,7 @@
 {
-  "versionCode": 5,
-  "versionName": "1.4",
-  "size": "41 KB",
-  "url": "https://g.imayx.top/unext-diag/unext-diag-v1.4.apk",
-  "notes": "修复地区判定卡片空白：header 名称与卡片骨架对齐"
+  "versionCode": 6,
+  "versionName": "1.5",
+  "size": "40.8 KB",
+  "url": "https://g.imayx.top/unext-diag/unext-diag-v1.5.apk",
+  "notes": "商城同步闲鱼账号封禁公告：闲鱼入口置灰并提示改用微店，12-24 后自动恢复"
 }
