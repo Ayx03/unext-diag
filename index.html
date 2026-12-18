@@ -186,10 +186,30 @@ async function run(){
   $("verdict").className="big "+(cls==="good"?"ok":cls==="bad"?"bad":"warn");
   $("verdict").textContent=title;
   $("verdict-detail").textContent=detail;
+  try{ if(window.diagStat) window.diagStat(cls==="good"?"ok":(cls==="bad"?"bad":"warn"), title); }catch(e){}
 
   b.disabled=false; b.textContent="重新检测";
 }
 $("run").addEventListener("click",run);
+</script>
+<script>
+/* ---- 匿名检测结论统计：上报「站点 + 结论 + 结论标题 + 本机随机 uid」，不含账号/邮箱，不用 Cookie ---- */
+(function(){
+  try{
+    var uid = localStorage.getItem('diag_uid');
+    if(!uid){ uid = Math.random().toString(36).slice(2,10) + Date.now().toString(36); localStorage.setItem('diag_uid', uid); }
+    window.diagStat = function(v, t){
+      try{
+        fetch('https://121.40.67.92/stat/collect', {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+          body: JSON.stringify({ s:'unext', v: v, t: String(t || '').slice(0, 60), u: uid }),
+          keepalive: true
+        }).catch(function(){});
+      }catch(e){}
+    };
+  }catch(e){}
+})();
 </script>
 </body>
 </html>
